@@ -1,0 +1,14 @@
+import article from './article'
+import author from './author'
+import category from './category'
+import tag from './tag'
+import siteSettings from './siteSettings'
+
+export const schemaTypes = [
+  // Documents
+  article,
+  author,
+  category,
+  tag,
+  siteSettings,
+]

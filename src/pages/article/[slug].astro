@@ -1,0 +1,228 @@
+---
+import Layout from '@/layouts/Layout.astro';
+import ArticleCard from '@/components/ArticleCard.astro';
+import SectionHeader from '@/components/SectionHeader.astro';
+import Newsletter from '@/components/Newsletter.astro';
+import { client, urlFor } from '@/lib/sanity';
+import { articleQuery, relatedArticlesQuery, articleSlugsQuery } from '@/lib/queries';
+import { renderPortableText } from '@/lib/portable-text';
+import { formatDate, shareUrls } from '@/lib/utils';
+
+// Generate static paths
+export async function getStaticPaths() {
+  const articles = await client.fetch(articleSlugsQuery);
+  return articles.map((article: any) => ({
+    params: { slug: article.slug },
+  }));
+}
+
+const { slug } = Astro.params;
+
+// Fetch article data
+const article = await client.fetch(articleQuery, { slug });
+
+if (!article) {
+  return Astro.redirect('/404');
+}
+
+// Fetch related articles
+const related = await client.fetch(relatedArticlesQuery, {
+  categorySlug: article.category?.slug,
+  currentSlug: slug,
+});
+
+// Render content
+const contentHTML = article.content ? renderPortableText(article.content) : '';
+
+// Build page URL for sharing
+const pageUrl = new URL(Astro.url.pathname, Astro.site).toString();
+
+// SEO image
+const seoImage = article.featuredImage 
+  ? urlFor(article.featuredImage).width(1200).height(630).url() 
+  : undefined;
+---
+
+<Layout 
+  title={article.title}
+  description={article.excerpt}
+  image={seoImage}
+  article={true}
+>
+  <article class="article">
+    <header class="article__header">
+      <div class="container container--narrow">
+        {article.category && (
+          <a 
+            href={`/category/${article.category.slug}`} 
+            class="article__category"
+            style={`--color: ${article.category.color?.hex || '#dc2626'}`}
+          >
+            {article.category.title}
+          </a>
+        )}
+        
+        <h1 class="article__title">{article.title}</h1>
+        
+        {article.excerpt && (
+          <p class="article__excerpt">{article.excerpt}</p>
+        )}
+        
+        <div class="article__meta">
+          {article.author && (
+            <a href={`/author/${article.author.slug}`} class="article__author">
+              {article.author.photo && (
+                <img 
+                  src={urlFor(article.author.photo).width(96).height(96).url()} 
+                  alt={article.author.name}
+                  width="48"
+                  height="48"
+                  class="article__author-photo"
+                />
+              )}
+              <div class="article__author-info">
+                <span class="article__author-name">{article.author.name}</span>
+                {article.author.role && (
+                  <span class="article__author-role">{article.author.role}</span>
+                )}
+              </div>
+            </a>
+          )}
+          
+          <div class="article__date-info">
+            <time datetime={article.publishedAt}>
+              {formatDate(article.publishedAt, 'd MMMM yyyy')}
+            </time>
+            {article.readingTime && (
+              <span class="article__reading-time">
+                {article.readingTime} min read
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+    </header>
+    
+    {article.featuredImage && (
+      <figure class="article__hero">
+        <div class="container">
+          <img 
+            src={urlFor(article.featuredImage).width(1400).url()} 
+            alt={article.featuredImage.alt || article.title}
+            class="article__hero-image"
+          />
+          {article.featuredImage.caption && (
+            <figcaption class="article__hero-caption">
+              {article.featuredImage.caption}
+            </figcaption>
+          )}
+        </div>
+      </figure>
+    )}
+    
+    <div class="article__body">
+      <div class="container container--narrow">
+        <div class="article-content" set:html={contentHTML} />
+        
+        {article.tags && article.tags.length > 0 && (
+          <footer class="article__tags">
+            <span class="article__tags-label">Tags:</span>
+            <div class="article__tags-list">
+              {article.tags.map((tag: any) => (
+                <a href={`/tag/${tag.slug}`} class="article__tag">
+                  {tag.title}
+                </a>
+              ))}
+            </div>
+          </footer>
+        )}
+        
+        <div class="article__share">
+          <span class="article__share-label">Share:</span>
+          <div class="article__share-buttons">
+            <a href={shareUrls.twitter(pageUrl, article.title)} target="_blank" rel="noopener noreferrer" class="article__share-btn" aria-label="Share on Twitter">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M18.205 2.25h3.308l-7.227 8.26 8.502 11.24H16.13l-5.214-6.817L4.95 21.75H1.64l7.73-8.835L1.215 2.25H8.04l4.713 6.231 5.45-6.231Zm-1.161 17.52h1.833L7.045 4.126H5.078L17.044 19.77Z"/></svg>
+            </a>
+            <a href={shareUrls.facebook(pageUrl)} target="_blank" rel="noopener noreferrer" class="article__share-btn" aria-label="Share on Facebook">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M9.198 21.5h4v-8.01h3.604l.396-3.98h-4V7.5a1 1 0 0 1 1-1h3v-4h-3a5 5 0 0 0-5 5v2.01h-2l-.396 3.98h2.396v8.01Z"/></svg>
+            </a>
+            <a href={shareUrls.linkedin(pageUrl, article.title)} target="_blank" rel="noopener noreferrer" class="article__share-btn" aria-label="Share on LinkedIn">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.32 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.79M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77Z"/></svg>
+            </a>
+          </div>
+        </div>
+        
+        {article.author && article.author.bio && (
+          <div class="author-bio">
+            {article.author.photo && (
+              <img src={urlFor(article.author.photo).width(160).height(160).url()} alt={article.author.name} class="author-bio__photo" />
+            )}
+            <div class="author-bio__content">
+              <h3 class="author-bio__name">
+                <a href={`/author/${article.author.slug}`}>{article.author.name}</a>
+              </h3>
+              {article.author.role && <p class="author-bio__role">{article.author.role}</p>}
+              <p class="author-bio__text">{article.author.bio}</p>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  </article>
+  
+  {related && related.length > 0 && (
+    <section class="related">
+      <div class="container">
+        <SectionHeader title="Related Articles" link={`/category/${article.category?.slug}`} linkText={`More in ${article.category?.title}`} />
+        <div class="related__grid">
+          {related.map((relatedArticle: any) => (
+            <ArticleCard article={relatedArticle} showExcerpt={false} showAuthor={false} />
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+  
+  <Newsletter variant="compact" />
+</Layout>
+
+<style>
+  .article__header { padding: 3rem 0 2rem; text-align: center; }
+  .article__category { display: inline-block; color: var(--color, #dc2626); font-size: 0.8125rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; text-decoration: none; margin-bottom: 1rem; }
+  .article__title { font-size: 2.75rem; line-height: 1.2; margin: 0 0 1.25rem; }
+  .article__excerpt { font-size: 1.25rem; line-height: 1.6; color: #4a4a4a; margin: 0 0 2rem; }
+  .article__meta { display: flex; align-items: center; justify-content: center; gap: 2rem; padding-top: 1.5rem; border-top: 1px solid #e5e5e5; }
+  .article__author { display: flex; align-items: center; gap: 0.875rem; text-decoration: none; }
+  .article__author-photo { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; }
+  .article__author-info { text-align: left; }
+  .article__author-name { display: block; font-weight: 600; color: #1a1a1a; }
+  .article__author-role { display: block; font-size: 0.875rem; color: #666666; }
+  .article__date-info { font-size: 0.9375rem; color: #666666; }
+  .article__reading-time::before { content: '•'; margin: 0 0.5rem; }
+  .article__hero { margin: 0 0 3rem; }
+  .article__hero-image { width: 100%; max-height: 600px; object-fit: cover; border-radius: 12px; }
+  .article__hero-caption { margin-top: 0.75rem; font-size: 0.875rem; color: #666666; text-align: center; }
+  .article__body { padding-bottom: 3rem; }
+  .article__tags { display: flex; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-top: 3rem; padding-top: 2rem; border-top: 1px solid #e5e5e5; }
+  .article__tags-label { font-size: 0.875rem; font-weight: 500; color: #666666; }
+  .article__tags-list { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .article__tag { padding: 0.375rem 0.875rem; font-size: 0.8125rem; color: #4a4a4a; background-color: #f5f5f5; border-radius: 100px; text-decoration: none; transition: all 0.2s ease; }
+  .article__tag:hover { background-color: #e8e8e8; color: #1a1a1a; }
+  .article__share { display: flex; align-items: center; gap: 1rem; margin-top: 2rem; }
+  .article__share-label { font-size: 0.875rem; font-weight: 500; color: #666666; }
+  .article__share-buttons { display: flex; gap: 0.5rem; }
+  .article__share-btn { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; background-color: #f5f5f5; color: #4a4a4a; transition: all 0.2s ease; }
+  .article__share-btn:hover { background-color: #1a1a1a; color: #ffffff; }
+  .author-bio { display: flex; gap: 1.5rem; margin-top: 3rem; padding: 2rem; background-color: #fafafa; border-radius: 12px; }
+  .author-bio__photo { flex-shrink: 0; width: 80px; height: 80px; border-radius: 50%; object-fit: cover; }
+  .author-bio__name { font-size: 1.125rem; margin: 0 0 0.25rem; }
+  .author-bio__name a { color: #1a1a1a; text-decoration: none; }
+  .author-bio__name a:hover { color: #dc2626; }
+  .author-bio__role { font-size: 0.875rem; color: #666666; margin: 0 0 0.75rem; }
+  .author-bio__text { font-size: 0.9375rem; line-height: 1.6; color: #4a4a4a; margin: 0; }
+  .related { padding: 3rem 0; background-color: #fafafa; border-top: 1px solid #e5e5e5; }
+  .related__grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; }
+  @media (max-width: 1024px) { .related__grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 768px) { .article__title { font-size: 2rem; } .article__meta { flex-direction: column; gap: 1rem; } .author-bio { flex-direction: column; align-items: center; text-align: center; } }
+  @media (max-width: 640px) { .article__title { font-size: 1.75rem; } .related__grid { grid-template-columns: 1fr; } }
+</style>

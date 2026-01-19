@@ -1,0 +1,248 @@
+---
+import { client } from '@/lib/sanity';
+import { siteSettingsQuery } from '@/lib/queries';
+
+interface Props {
+  variant?: 'default' | 'compact' | 'inline';
+}
+
+const { variant = 'default' } = Astro.props;
+
+const settings = await client.fetch(siteSettingsQuery);
+const newsletter = settings?.newsletter;
+---
+
+{newsletter && (
+  <section class={`newsletter newsletter--${variant}`}>
+    <div class="newsletter__inner">
+      <div class="newsletter__content">
+        <h2 class="newsletter__heading">
+          {newsletter.heading || 'Stay informed'}
+        </h2>
+        <p class="newsletter__description">
+          {newsletter.description || 'Get the latest stories and insights delivered straight to your inbox.'}
+        </p>
+      </div>
+      
+      <form 
+        action={newsletter.formAction || '#'} 
+        method="POST" 
+        class="newsletter__form"
+      >
+        <div class="newsletter__input-group">
+          <label for="newsletter-email" class="sr-only">Email address</label>
+          <input 
+            type="email" 
+            id="newsletter-email"
+            name="email" 
+            placeholder="Enter your email address" 
+            required 
+            class="newsletter__input"
+          />
+          <button type="submit" class="newsletter__button">
+            Subscribe
+          </button>
+        </div>
+        
+        <p class="newsletter__disclaimer">
+          We respect your privacy. Unsubscribe at any time.
+        </p>
+      </form>
+    </div>
+  </section>
+)}
+
+<style>
+  /* ===========================================
+     BASE STYLES
+     =========================================== */
+  
+  .newsletter {
+    background-color: #f8f8f8;
+    padding: 4rem 2rem;
+  }
+  
+  .newsletter__inner {
+    max-width: 600px;
+    margin: 0 auto;
+    text-align: center;
+  }
+  
+  .newsletter__heading {
+    font-size: 1.75rem;
+    margin: 0 0 0.75rem;
+    color: #1a1a1a;
+  }
+  
+  .newsletter__description {
+    color: #666666;
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    margin: 0 0 2rem;
+  }
+  
+  /* Form */
+  .newsletter__form {
+    width: 100%;
+  }
+  
+  .newsletter__input-group {
+    display: flex;
+    gap: 0.75rem;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+  
+  .newsletter__input {
+    flex: 1;
+    padding: 0.875rem 1.25rem;
+    font-size: 1rem;
+    border: 2px solid #e5e5e5;
+    border-radius: 8px;
+    background-color: #ffffff;
+    transition: border-color 0.2s ease;
+  }
+  
+  .newsletter__input:focus {
+    outline: none;
+    border-color: #1a1a1a;
+  }
+  
+  .newsletter__input::placeholder {
+    color: #999999;
+  }
+  
+  .newsletter__button {
+    flex-shrink: 0;
+    padding: 0.875rem 2rem;
+    font-size: 1rem;
+    font-weight: 600;
+    color: #ffffff;
+    background-color: #1a1a1a;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+  }
+  
+  .newsletter__button:hover {
+    background-color: #333333;
+  }
+  
+  .newsletter__button:active {
+    background-color: #000000;
+  }
+  
+  .newsletter__disclaimer {
+    margin-top: 1rem;
+    font-size: 0.8125rem;
+    color: #999999;
+  }
+  
+  /* ===========================================
+     VARIANT: Compact
+     =========================================== */
+  
+  .newsletter--compact {
+    padding: 3rem 1.5rem;
+  }
+  
+  .newsletter--compact .newsletter__heading {
+    font-size: 1.375rem;
+  }
+  
+  .newsletter--compact .newsletter__description {
+    font-size: 0.9375rem;
+    margin-bottom: 1.5rem;
+  }
+  
+  /* ===========================================
+     VARIANT: Inline
+     =========================================== */
+  
+  .newsletter--inline {
+    background-color: transparent;
+    padding: 2rem 0;
+    border-top: 1px solid #e5e5e5;
+    border-bottom: 1px solid #e5e5e5;
+  }
+  
+  .newsletter--inline .newsletter__inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    max-width: 100%;
+    text-align: left;
+    gap: 2rem;
+  }
+  
+  .newsletter--inline .newsletter__content {
+    flex: 1;
+  }
+  
+  .newsletter--inline .newsletter__heading {
+    font-size: 1.25rem;
+    margin-bottom: 0.25rem;
+  }
+  
+  .newsletter--inline .newsletter__description {
+    font-size: 0.9375rem;
+    margin-bottom: 0;
+  }
+  
+  .newsletter--inline .newsletter__form {
+    flex-shrink: 0;
+    width: auto;
+  }
+  
+  .newsletter--inline .newsletter__input-group {
+    margin: 0;
+  }
+  
+  .newsletter--inline .newsletter__disclaimer {
+    display: none;
+  }
+  
+  /* ===========================================
+     Screen Reader Only
+     =========================================== */
+  
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  
+  /* ===========================================
+     Responsive
+     =========================================== */
+  
+  @media (max-width: 768px) {
+    .newsletter {
+      padding: 3rem 1.5rem;
+    }
+    
+    .newsletter__input-group {
+      flex-direction: column;
+    }
+    
+    .newsletter__button {
+      width: 100%;
+    }
+    
+    .newsletter--inline .newsletter__inner {
+      flex-direction: column;
+      text-align: center;
+    }
+    
+    .newsletter--inline .newsletter__form {
+      width: 100%;
+    }
+  }
+</style>

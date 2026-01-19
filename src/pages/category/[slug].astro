@@ -1,0 +1,168 @@
+---
+import Layout from '@/layouts/Layout.astro';
+import ArticleCard from '@/components/ArticleCard.astro';
+import Newsletter from '@/components/Newsletter.astro';
+import { client } from '@/lib/sanity';
+import { articlesByCategoryQuery, categorySlugsQuery } from '@/lib/queries';
+
+// Generate static paths
+export async function getStaticPaths() {
+  const categories = await client.fetch(categorySlugsQuery);
+  return categories.map((category: any) => ({
+    params: { slug: category.slug },
+    props: { category },
+  }));
+}
+
+const { slug } = Astro.params;
+const { category } = Astro.props;
+
+// Fetch articles in this category
+const articles = await client.fetch(articlesByCategoryQuery, { categorySlug: slug });
+---
+
+<Layout 
+  title={category.title}
+  description={category.description || `Browse all ${category.title} articles`}
+>
+  <section class="category-page">
+    <div class="container">
+      <!-- Category Header -->
+      <header class="category-header">
+        <div class="category-header__content">
+          <h1 class="category-header__title" style={`--color: ${category.color?.hex || '#dc2626'}`}>
+            {category.title}
+          </h1>
+          {category.description && (
+            <p class="category-header__description">{category.description}</p>
+          )}
+          <p class="category-header__count">
+            {articles.length} {articles.length === 1 ? 'article' : 'articles'}
+          </p>
+        </div>
+      </header>
+      
+      <!-- Articles Grid -->
+      {articles.length > 0 ? (
+        <div class="article-grid">
+          {articles.map((article: any, index: number) => (
+            <ArticleCard 
+              article={article} 
+              variant={index === 0 ? 'featured' : 'default'}
+              imageSize={index === 0 ? 'lg' : 'md'}
+            />
+          ))}
+        </div>
+      ) : (
+        <div class="empty-state">
+          <p>No articles in this category yet.</p>
+          <a href="/" class="btn btn--primary">Back to Home</a>
+        </div>
+      )}
+    </div>
+  </section>
+  
+  <Newsletter />
+</Layout>
+
+<style>
+  .category-page {
+    padding: 3rem 0 4rem;
+  }
+  
+  /* Header */
+  .category-header {
+    margin-bottom: 3rem;
+    padding-bottom: 2rem;
+    border-bottom: 1px solid #e5e5e5;
+  }
+  
+  .category-header__title {
+    font-size: 3rem;
+    margin: 0 0 0.75rem;
+    position: relative;
+    display: inline-block;
+  }
+  
+  .category-header__title::after {
+    content: '';
+    position: absolute;
+    bottom: -0.5rem;
+    left: 0;
+    width: 4rem;
+    height: 4px;
+    background-color: var(--color, #dc2626);
+  }
+  
+  .category-header__description {
+    font-size: 1.125rem;
+    color: #666666;
+    line-height: 1.6;
+    margin: 1.5rem 0 0;
+    max-width: 600px;
+  }
+  
+  .category-header__count {
+    font-size: 0.875rem;
+    color: #888888;
+    margin: 1rem 0 0;
+  }
+  
+  /* Grid */
+  .article-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2rem;
+  }
+  
+  .article-grid > :first-child {
+    grid-column: span 2;
+    grid-row: span 2;
+  }
+  
+  /* Empty State */
+  .empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+    background-color: #fafafa;
+    border-radius: 12px;
+  }
+  
+  .empty-state p {
+    font-size: 1.125rem;
+    color: #666666;
+    margin-bottom: 1.5rem;
+  }
+  
+  /* Responsive */
+  @media (max-width: 1024px) {
+    .article-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .article-grid > :first-child {
+      grid-column: span 2;
+      grid-row: span 1;
+    }
+  }
+  
+  @media (max-width: 768px) {
+    .category-header__title {
+      font-size: 2.25rem;
+    }
+  }
+  
+  @media (max-width: 640px) {
+    .category-page {
+      padding: 2rem 0 3rem;
+    }
+    
+    .article-grid {
+      grid-template-columns: 1fr;
+    }
+    
+    .article-grid > :first-child {
+      grid-column: span 1;
+    }
+  }
+</style>

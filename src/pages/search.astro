@@ -1,0 +1,386 @@
+---
+import Layout from '@/layouts/Layout.astro';
+import ArticleCard from '@/components/ArticleCard.astro';
+import { client } from '@/lib/sanity';
+import { categoriesQuery } from '@/lib/queries';
+
+const categories = await client.fetch(categoriesQuery);
+---
+
+<Layout title="Search" description="Search articles">
+  <section class="search-page">
+    <div class="container container--narrow">
+      <header class="search-header">
+        <h1>Search</h1>
+        <p>Find articles, topics, and stories</p>
+      </header>
+      
+      <form class="search-form" id="search-form">
+        <div class="search-input-wrapper">
+          <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.35-4.35"></path>
+          </svg>
+          <input 
+            type="search" 
+            id="search-input"
+            name="q" 
+            placeholder="Search articles..." 
+            class="search-input"
+            autocomplete="off"
+          />
+          <button type="submit" class="search-submit">Search</button>
+        </div>
+      </form>
+      
+      <div id="search-results" class="search-results"></div>
+      
+      <div id="search-initial" class="search-initial">
+        <h2>Browse by Category</h2>
+        <div class="categories-list">
+          {categories.map((category: any) => (
+            <a href={`/category/${category.slug}`} class="category-pill">
+              {category.title}
+            </a>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  import { client } from '../lib/sanity';
+  import { searchArticlesQuery } from '../lib/queries';
+  import { formatSmartDate } from '../lib/utils';
+  
+  const form = document.getElementById('search-form') as HTMLFormElement;
+  const input = document.getElementById('search-input') as HTMLInputElement;
+  const resultsContainer = document.getElementById('search-results') as HTMLDivElement;
+  const initialContent = document.getElementById('search-initial') as HTMLDivElement;
+  
+  let debounceTimer: ReturnType<typeof setTimeout>;
+  
+  async function performSearch(query: string) {
+    if (!query || query.length < 2) {
+      resultsContainer.innerHTML = '';
+      initialContent.style.display = 'block';
+      return;
+    }
+    
+    initialContent.style.display = 'none';
+    resultsContainer.innerHTML = '<p class="search-loading">Searching...</p>';
+    
+    try {
+      const results = await client.fetch(searchArticlesQuery, { 
+        searchTerm: `*${query}*` 
+      });
+      
+      if (results.length === 0) {
+        resultsContainer.innerHTML = `
+          <div class="search-empty">
+            <p>No results found for "${query}"</p>
+            <p class="search-empty__hint">Try different keywords or browse categories below</p>
+          </div>
+        `;
+        initialContent.style.display = 'block';
+        return;
+      }
+      
+      resultsContainer.innerHTML = `
+        <p class="search-count">${results.length} result${results.length !== 1 ? 's' : ''} for "${query}"</p>
+        <div class="search-results-grid">
+          ${results.map((article: any) => `
+            <article class="search-result-card">
+              <a href="/article/${article.slug}" class="search-result-card__link">
+                ${article.featuredImage ? `
+                  <div class="search-result-card__image">
+                    <img src="${article.featuredImage.asset?.url || ''}" alt="${article.title}" loading="lazy" />
+                  </div>
+                ` : ''}
+                <div class="search-result-card__content">
+                  ${article.category ? `
+                    <span class="search-result-card__category">${article.category.title}</span>
+                  ` : ''}
+                  <h3 class="search-result-card__title">${article.title}</h3>
+                  ${article.excerpt ? `
+                    <p class="search-result-card__excerpt">${article.excerpt}</p>
+                  ` : ''}
+                  <time class="search-result-card__date">${formatSmartDate(article.publishedAt)}</time>
+                </div>
+              </a>
+            </article>
+          `).join('')}
+        </div>
+      `;
+    } catch (error) {
+      console.error('Search error:', error);
+      resultsContainer.innerHTML = '<p class="search-error">An error occurred. Please try again.</p>';
+    }
+  }
+  
+  // Handle form submit
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    performSearch(input.value.trim());
+  });
+  
+  // Handle live search with debounce
+  input.addEventListener('input', () => {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => {
+      performSearch(input.value.trim());
+    }, 300);
+  });
+  
+  // Focus input on page load
+  input.focus();
+</script>
+
+<style>
+  .search-page {
+    padding: 3rem 0 4rem;
+    min-height: 70vh;
+  }
+  
+  /* Header */
+  .search-header {
+    text-align: center;
+    margin-bottom: 2rem;
+  }
+  
+  .search-header h1 {
+    font-size: 2.5rem;
+    margin: 0 0 0.5rem;
+  }
+  
+  .search-header p {
+    color: #666666;
+    font-size: 1.125rem;
+  }
+  
+  /* Form */
+  .search-form {
+    margin-bottom: 2rem;
+  }
+  
+  .search-input-wrapper {
+    display: flex;
+    align-items: center;
+    background-color: #f5f5f5;
+    border: 2px solid #e5e5e5;
+    border-radius: 12px;
+    padding: 0.25rem 0.25rem 0.25rem 1.25rem;
+    transition: border-color 0.2s ease;
+  }
+  
+  .search-input-wrapper:focus-within {
+    border-color: #1a1a1a;
+  }
+  
+  .search-icon {
+    flex-shrink: 0;
+    color: #888888;
+  }
+  
+  .search-input {
+    flex: 1;
+    padding: 1rem;
+    font-size: 1.125rem;
+    border: none;
+    background: transparent;
+    outline: none;
+  }
+  
+  .search-input::placeholder {
+    color: #999999;
+  }
+  
+  .search-submit {
+    flex-shrink: 0;
+    padding: 0.875rem 1.5rem;
+    font-size: 1rem;
+    font-weight: 600;
+    color: #ffffff;
+    background-color: #1a1a1a;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+  }
+  
+  .search-submit:hover {
+    background-color: #333333;
+  }
+  
+  /* Results */
+  .search-results :global(.search-loading),
+  .search-results :global(.search-error) {
+    text-align: center;
+    padding: 2rem;
+    color: #666666;
+  }
+  
+  .search-results :global(.search-count) {
+    font-size: 0.9375rem;
+    color: #666666;
+    margin-bottom: 1.5rem;
+  }
+  
+  .search-results :global(.search-empty) {
+    text-align: center;
+    padding: 2rem;
+  }
+  
+  .search-results :global(.search-empty__hint) {
+    font-size: 0.9375rem;
+    color: #888888;
+    margin-top: 0.5rem;
+  }
+  
+  .search-results :global(.search-results-grid) {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+  
+  .search-results :global(.search-result-card) {
+    border: 1px solid #e5e5e5;
+    border-radius: 12px;
+    overflow: hidden;
+    transition: box-shadow 0.2s ease;
+  }
+  
+  .search-results :global(.search-result-card:hover) {
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+  }
+  
+  .search-results :global(.search-result-card__link) {
+    display: flex;
+    gap: 1.5rem;
+    padding: 1.25rem;
+    text-decoration: none;
+    color: inherit;
+  }
+  
+  .search-results :global(.search-result-card__image) {
+    flex-shrink: 0;
+    width: 160px;
+    height: 120px;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  
+  .search-results :global(.search-result-card__image img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  
+  .search-results :global(.search-result-card__content) {
+    flex: 1;
+    min-width: 0;
+  }
+  
+  .search-results :global(.search-result-card__category) {
+    display: inline-block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #dc2626;
+    margin-bottom: 0.375rem;
+  }
+  
+  .search-results :global(.search-result-card__title) {
+    font-size: 1.125rem;
+    margin: 0 0 0.5rem;
+    line-height: 1.35;
+  }
+  
+  .search-results :global(.search-result-card__excerpt) {
+    font-size: 0.9375rem;
+    color: #666666;
+    margin: 0 0 0.75rem;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  
+  .search-results :global(.search-result-card__date) {
+    font-size: 0.8125rem;
+    color: #888888;
+  }
+  
+  /* Initial Content */
+  .search-initial {
+    margin-top: 3rem;
+    padding-top: 2rem;
+    border-top: 1px solid #e5e5e5;
+  }
+  
+  .search-initial h2 {
+    font-size: 1.25rem;
+    margin: 0 0 1.25rem;
+  }
+  
+  .categories-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  
+  .category-pill {
+    display: inline-block;
+    padding: 0.625rem 1.25rem;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: #4a4a4a;
+    background-color: #f5f5f5;
+    border-radius: 100px;
+    text-decoration: none;
+    transition: all 0.2s ease;
+  }
+  
+  .category-pill:hover {
+    background-color: #1a1a1a;
+    color: #ffffff;
+  }
+  
+  /* Responsive */
+  @media (max-width: 640px) {
+    .search-header h1 {
+      font-size: 2rem;
+    }
+    
+    .search-input-wrapper {
+      flex-wrap: wrap;
+      padding: 0.5rem;
+    }
+    
+    .search-icon {
+      display: none;
+    }
+    
+    .search-input {
+      width: 100%;
+      padding: 0.75rem;
+    }
+    
+    .search-submit {
+      width: 100%;
+      margin-top: 0.5rem;
+    }
+    
+    .search-results :global(.search-result-card__link) {
+      flex-direction: column;
+      gap: 1rem;
+    }
+    
+    .search-results :global(.search-result-card__image) {
+      width: 100%;
+      height: 180px;
+    }
+  }
+</style>

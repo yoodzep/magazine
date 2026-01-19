@@ -1,0 +1,276 @@
+---
+import Layout from '@/layouts/Layout.astro';
+import ArticleCard from '@/components/ArticleCard.astro';
+import SectionHeader from '@/components/SectionHeader.astro';
+import Newsletter from '@/components/Newsletter.astro';
+import { client } from '@/lib/sanity';
+import { 
+  featuredArticlesQuery, 
+  latestArticlesQuery, 
+  categoriesQuery 
+} from '@/lib/queries';
+
+// Fetch data
+const featured = await client.fetch(featuredArticlesQuery);
+const latest = await client.fetch(latestArticlesQuery);
+const categories = await client.fetch(categoriesQuery);
+
+// Split featured articles
+const heroArticle = featured[0];
+const sidebarFeatured = featured.slice(1, 4);
+const remainingFeatured = featured.slice(4);
+
+// Filter latest to exclude featured
+const featuredSlugs = new Set(featured.map((a: any) => a.slug));
+const latestFiltered = latest.filter((a: any) => !featuredSlugs.has(a.slug));
+---
+
+<Layout title="Home" description="Your trusted source for news, insights, and stories that matter.">
+  
+  <!-- Hero Section -->
+  <section class="hero">
+    <div class="container">
+      <div class="hero__grid">
+        <!-- Main Featured Article -->
+        <div class="hero__main">
+          {heroArticle && (
+            <ArticleCard 
+              article={heroArticle} 
+              variant="featured" 
+              imageSize="lg"
+            />
+          )}
+        </div>
+        
+        <!-- Sidebar Featured -->
+        <aside class="hero__sidebar">
+          <h2 class="sr-only">More Featured Stories</h2>
+          {sidebarFeatured.map((article: any) => (
+            <ArticleCard 
+              article={article} 
+              variant="compact" 
+              showExcerpt={false}
+            />
+          ))}
+        </aside>
+      </div>
+    </div>
+  </section>
+  
+  <!-- Latest Articles Section -->
+  <section class="section section--latest">
+    <div class="container">
+      <SectionHeader 
+        title="Latest Stories" 
+        link="/articles" 
+        linkText="View all articles"
+      />
+      
+      <div class="article-grid">
+        {latestFiltered.slice(0, 6).map((article: any) => (
+          <ArticleCard article={article} />
+        ))}
+      </div>
+    </div>
+  </section>
+  
+  <!-- Newsletter -->
+  <Newsletter />
+  
+  <!-- Categories Section -->
+  <section class="section section--categories">
+    <div class="container">
+      <SectionHeader title="Browse by Category" />
+      
+      <div class="categories-grid">
+        {categories.map((category: any) => (
+          <a href={`/category/${category.slug}`} class="category-card">
+            <span class="category-card__title">{category.title}</span>
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14"/>
+              <path d="m12 5 7 7-7 7"/>
+            </svg>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+  
+  <!-- More Articles -->
+  {latestFiltered.length > 6 && (
+    <section class="section section--more">
+      <div class="container">
+        <SectionHeader title="More to Read" />
+        
+        <div class="article-grid article-grid--4">
+          {latestFiltered.slice(6, 10).map((article: any) => (
+            <ArticleCard 
+              article={article} 
+              showExcerpt={false}
+              imageSize="sm"
+            />
+          ))}
+        </div>
+        
+        <div class="section__cta">
+          <a href="/articles" class="btn btn--outline btn--lg">
+            View All Articles
+          </a>
+        </div>
+      </div>
+    </section>
+  )}
+  
+</Layout>
+
+<style>
+  /* Screen Reader Only */
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  
+  /* Hero Section */
+  .hero {
+    padding: 2rem 0 3rem;
+    border-bottom: 1px solid #e5e5e5;
+  }
+  
+  .hero__grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 2.5rem;
+  }
+  
+  .hero__sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+  
+  /* Sections */
+  .section {
+    padding: 3rem 0;
+  }
+  
+  .section--latest {
+    background-color: #ffffff;
+  }
+  
+  .section--categories {
+    background-color: #fafafa;
+  }
+  
+  .section--more {
+    padding-bottom: 4rem;
+  }
+  
+  .section__cta {
+    text-align: center;
+    margin-top: 3rem;
+  }
+  
+  /* Article Grid */
+  .article-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2rem;
+  }
+  
+  .article-grid--4 {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  
+  /* Categories Grid */
+  .categories-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 1rem;
+  }
+  
+  .category-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.25rem 1.5rem;
+    background-color: #ffffff;
+    border: 1px solid #e5e5e5;
+    border-radius: 8px;
+    text-decoration: none;
+    transition: all 0.2s ease;
+  }
+  
+  .category-card:hover {
+    border-color: #1a1a1a;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  }
+  
+  .category-card__title {
+    font-weight: 600;
+    color: #1a1a1a;
+  }
+  
+  .category-card svg {
+    color: #888888;
+    transition: transform 0.2s ease;
+  }
+  
+  .category-card:hover svg {
+    transform: translateX(4px);
+    color: #1a1a1a;
+  }
+  
+  /* Responsive */
+  @media (max-width: 1024px) {
+    .hero__grid {
+      grid-template-columns: 1fr;
+      gap: 2rem;
+    }
+    
+    .hero__sidebar {
+      flex-direction: row;
+      overflow-x: auto;
+      gap: 1rem;
+      padding-bottom: 0.5rem;
+    }
+    
+    .hero__sidebar > :global(*) {
+      flex: 0 0 280px;
+    }
+    
+    .article-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .article-grid--4 {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  
+  @media (max-width: 640px) {
+    .hero {
+      padding: 1.5rem 0 2rem;
+    }
+    
+    .section {
+      padding: 2rem 0;
+    }
+    
+    .article-grid,
+    .article-grid--4 {
+      grid-template-columns: 1fr;
+      gap: 1.5rem;
+    }
+    
+    .categories-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

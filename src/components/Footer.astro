@@ -1,0 +1,250 @@
+---
+import { client } from '@/lib/sanity';
+import { siteSettingsQuery, categoriesQuery } from '@/lib/queries';
+
+const settings = await client.fetch(siteSettingsQuery);
+const categories = await client.fetch(categoriesQuery);
+
+const currentYear = new Date().getFullYear();
+---
+
+<footer class="footer">
+  <div class="container">
+    <!-- Footer Top -->
+    <div class="footer-top">
+      <!-- Brand Column -->
+      <div class="footer-brand">
+        <a href="/" class="footer-logo">
+          {settings?.siteName || 'News Magazine'}
+        </a>
+        {settings?.footer?.aboutText && (
+          <p class="footer-about">{settings.footer.aboutText}</p>
+        )}
+        
+        <!-- Social Links -->
+        {settings?.socialLinks && (
+          <div class="social-links">
+            {settings.socialLinks.facebook && (
+              <a href={settings.socialLinks.facebook} target="_blank" rel="noopener noreferrer" aria-label="Facebook">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M9.198 21.5h4v-8.01h3.604l.396-3.98h-4V7.5a1 1 0 0 1 1-1h3v-4h-3a5 5 0 0 0-5 5v2.01h-2l-.396 3.98h2.396v8.01Z"/>
+                </svg>
+              </a>
+            )}
+            {settings.socialLinks.twitter && (
+              <a href={settings.socialLinks.twitter} target="_blank" rel="noopener noreferrer" aria-label="Twitter">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M18.205 2.25h3.308l-7.227 8.26 8.502 11.24H16.13l-5.214-6.817L4.95 21.75H1.64l7.73-8.835L1.215 2.25H8.04l4.713 6.231 5.45-6.231Zm-1.161 17.52h1.833L7.045 4.126H5.078L17.044 19.77Z"/>
+                </svg>
+              </a>
+            )}
+            {settings.socialLinks.instagram && (
+              <a href={settings.socialLinks.instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect width="20" height="20" x="2" y="2" rx="5" ry="5"/>
+                  <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/>
+                  <line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/>
+                </svg>
+              </a>
+            )}
+            {settings.socialLinks.youtube && (
+              <a href={settings.socialLinks.youtube} target="_blank" rel="noopener noreferrer" aria-label="YouTube">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M19.615 3.184c-3.604-.246-11.631-.245-15.23 0C.488 3.45.029 5.804 0 12c.029 6.185.484 8.549 4.385 8.816 3.6.245 11.626.246 15.23 0C23.512 20.55 23.971 18.196 24 12c-.029-6.185-.484-8.549-4.385-8.816zM9 16V8l8 3.993L9 16z"/>
+                </svg>
+              </a>
+            )}
+          </div>
+        )}
+      </div>
+      
+      <!-- Categories Column -->
+      <div class="footer-column">
+        <h3 class="footer-heading">Categories</h3>
+        <ul class="footer-links">
+          {categories.slice(0, 6).map((category: any) => (
+            <li>
+              <a href={`/category/${category.slug}`}>{category.title}</a>
+            </li>
+          ))}
+        </ul>
+      </div>
+      
+      <!-- Company Column -->
+      <div class="footer-column">
+        <h3 class="footer-heading">Company</h3>
+        <ul class="footer-links">
+          <li><a href="/about">About Us</a></li>
+          <li><a href="/contact">Contact</a></li>
+          <li><a href="/authors">Our Writers</a></li>
+          <li><a href="/advertise">Advertise</a></li>
+          <li><a href="/careers">Careers</a></li>
+        </ul>
+      </div>
+      
+      <!-- Legal Column -->
+      <div class="footer-column">
+        <h3 class="footer-heading">Legal</h3>
+        <ul class="footer-links">
+          <li><a href="/privacy">Privacy Policy</a></li>
+          <li><a href="/terms">Terms of Service</a></li>
+          <li><a href="/cookies">Cookie Policy</a></li>
+          <li><a href="/accessibility">Accessibility</a></li>
+        </ul>
+      </div>
+    </div>
+    
+    <!-- Footer Bottom -->
+    <div class="footer-bottom">
+      <p class="copyright">
+        {settings?.footer?.copyright || `© ${currentYear} ${settings?.siteName || 'News Magazine'}. All rights reserved.`}
+      </p>
+      <p class="built-with">
+        Built with <a href="https://astro.build" target="_blank" rel="noopener">Astro</a> & <a href="https://sanity.io" target="_blank" rel="noopener">Sanity</a>
+      </p>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .footer {
+    background-color: #1a1a1a;
+    color: #ffffff;
+    padding: 4rem 0 2rem;
+    margin-top: 4rem;
+  }
+  
+  .footer-top {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr;
+    gap: 3rem;
+    padding-bottom: 3rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  
+  /* Brand */
+  .footer-logo {
+    display: inline-block;
+    font-family: 'Merriweather', Georgia, serif;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #ffffff;
+    margin-bottom: 1rem;
+  }
+  
+  .footer-about {
+    color: #a0a0a0;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    margin-bottom: 1.5rem;
+  }
+  
+  /* Social Links */
+  .social-links {
+    display: flex;
+    gap: 1rem;
+  }
+  
+  .social-links a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background-color: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+    transition: all 0.2s ease;
+  }
+  
+  .social-links a:hover {
+    background-color: #dc2626;
+  }
+  
+  /* Columns */
+  .footer-heading {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #ffffff;
+    margin-bottom: 1.25rem;
+  }
+  
+  .footer-links {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  
+  .footer-links a {
+    color: #a0a0a0;
+    font-size: 0.9375rem;
+    transition: color 0.2s ease;
+  }
+  
+  .footer-links a:hover {
+    color: #ffffff;
+  }
+  
+  /* Footer Bottom */
+  .footer-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 2rem;
+  }
+  
+  .copyright {
+    color: #666666;
+    font-size: 0.875rem;
+  }
+  
+  .built-with {
+    color: #666666;
+    font-size: 0.875rem;
+  }
+  
+  .built-with a {
+    color: #a0a0a0;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  
+  .built-with a:hover {
+    color: #ffffff;
+  }
+  
+  /* Responsive */
+  @media (max-width: 1024px) {
+    .footer-top {
+      grid-template-columns: 1fr 1fr;
+    }
+    
+    .footer-brand {
+      grid-column: span 2;
+    }
+  }
+  
+  @media (max-width: 640px) {
+    .footer {
+      padding: 3rem 0 1.5rem;
+    }
+    
+    .footer-top {
+      grid-template-columns: 1fr;
+      gap: 2rem;
+    }
+    
+    .footer-brand {
+      grid-column: span 1;
+    }
+    
+    .footer-bottom {
+      flex-direction: column;
+      gap: 0.75rem;
+      text-align: center;
+    }
+  }
+</style>
